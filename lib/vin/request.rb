@@ -20,6 +20,12 @@ class VIN
       @redis = redis
     end
 
+    # Forces the Lua script to be loaded again on the next request, for example
+    # after a Redis restart or in tests that change the config it embeds.
+    def self.reset_lua_script_sha
+      @@lua_script_sha = nil
+    end
+
     def response
       Response.new(try_redis_response)
     end
@@ -42,9 +48,7 @@ class VIN
     rescue Redis::CommandError => e
       raise(e) unless @tries < MAX_TRIES
 
-      # Clear out the cache of the Lua script SHA to force a reload. This
-      # is necessary after a Redis restart
-      @@lua_script_sha = nil
+      self.class.reset_lua_script_sha
 
       # Exponentially sleep more and more on each try
       sleep((@tries * @tries).to_f / 900)

@@ -1,14 +1,16 @@
 describe "A VIN instance shared across threads" do
   include RedisHelper
 
-  let(:config) { VIN::Config.new }
+  # Spreading the load over eight logical shards keeps the demand below what
+  # the sequence can serve per millisecond, so no call runs out of lock retries.
+  let(:config) { VIN::Config.new(logical_shard_id_range: 0..7) }
   let(:instance) { VIN.new(config: config) }
   let(:rounds) { 300 }
   let(:single_id_data_type) { 5 }
   let(:thread_data_types) { [4, 4, 4, 16, 13, single_id_data_type, 4, 4, 4, 16] }
 
   before do
-    VIN::LuaScript.reset_cache
+    reload_lua_script
     delete_vin_keys
   end
 

@@ -4,9 +4,9 @@ class VIN
   # Shared by every thread that uses the same VIN instance, so it must not keep
   # per-call state in instance variables.
   class Generator
-    attr_reader :config, :redis
+    attr_reader :config
 
-    def initialize(config:, redis: VIN.redis)
+    def initialize(config:, redis: nil)
       @config = config
       @redis = redis
     end
@@ -102,7 +102,7 @@ class VIN
     end
 
     def request_response(data_type, count, custom_timestamp)
-      Request.new(config, data_type, count, custom_timestamp: custom_timestamp, redis: redis).response
+      Request.new(config, data_type, count, custom_timestamp: custom_timestamp, redis: @redis || VIN.redis).response
     end
 
     def shifted_timestamp(response, custom_timestamp)
