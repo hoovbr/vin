@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    hoov_vin (2.0.0)
+    hoov_vin (2.0.1)
       redis (~> 5)
 
 GEM
@@ -93,6 +93,8 @@ GEM
 PLATFORMS
   arm64-darwin-22
   arm64-darwin-23
+  arm64-darwin-24
+  arm64-darwin-25
   x86_64-darwin-20
   x86_64-linux
 

@@ -227,7 +227,7 @@ The VIN generator can be configured with the following parameters:
 - `data_type_bits` or `VIN_DATA_TYPE_BITS`: The number of bits to use for the data type. The more bits you use, the more different types of models (tables) you'll be able to have. Example value: `9` (9 bits gives us 512 different data types).
 - `sequence_bits` or `VIN_SEQUENCE_BITS`: The number of bits to use for the sequence. The more bits you use, the more IDs you'll be able to generate per millisecond per logical shard. Example value: `11` (11 bits gives us 2048 ids per millisecond per logical shard).
 - `logical_shard_id_range` or `VIN_LOGICAL_SHARD_ID_RANGE_MIN` + `VIN_LOGICAL_SHARD_ID_RANGE_MAX` env vars: The range of logical shard IDs to use. Example value: `0..7` (8 logical shards, numbered 0 through 7). Note that this must conform with the `logical_shard_id_bits` value. This parameter is optional, and defaults to `0..0` (a single logical shard with ID 0).
-- `VIN_REDIS_URL` or `REDIS_URL` env var: The Redis URL to use for the Redis connection. Example value: `redis://localhost:6379/0`. This parameter is optional, and defaults to `redis://127.0.0.1:6379`.
+- `VIN_REDIS_URL` or `REDIS_URL` env var: The Redis URL to use for the Redis connection. Example value: `redis://localhost:6379/0`. This parameter is optional, and defaults to `redis://127.0.0.1:6379`. A single `VIN` instance is safe to share across threads (e.g. Puma or Sidekiq), and each thread keeps one client for this URL open for its lifetime instead of connecting on every call. To use your own client instead, pass it as `VIN.new(config: …, redis: Redis.new(…))`; every thread will then share it.
 
 **Note:** the sum of the `timestamp_bits`, `logical_shard_id_bits`, `data_type_bits`, and `sequence_bits` values must be 63. The remaining bit is used for the sign bit.
 
@@ -290,7 +290,7 @@ Also, when two IDs are generated within the same millisecond, their order is onl
 
 # Development
 
-After checking out the repo, run `bundle install` to install dependencies. Then, run `bundle exec rake spec` to run the tests.
+After checking out the repo, run `bundle install` to install dependencies. Then, run `bundle exec rake spec` to run the tests. Some specs talk to a real Redis server, at `VIN_REDIS_URL` if set (for example `redis://127.0.0.1:6379/14`), otherwise at `redis://127.0.0.1:6379`. Use a server or database index nothing else writes to, since those specs count its connections and delete its `vin-generator-*` keys.
 
 To install this gem onto your local machine, run `bundle exec rake install`.
 

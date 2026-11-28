@@ -1,12 +1,14 @@
 require "vin/config"
 
 class VIN
-  # rubocop:disable Metrics/ClassLength
+  # Shared by every thread that uses the same VIN instance, so it must not keep
+  # per-call state in instance variables.
   class Generator
-    attr_reader :data_type, :count, :config, :custom_timestamp
+    attr_reader :config
 
-    def initialize(config:)
+    def initialize(config:, redis: nil)
       @config = config
+      @redis = redis
     end
 
     def generate_id(data_type)
@@ -56,22 +58,11 @@ class VIN
       raise(ArgumentError, "count must be a positive number") if count < 1
     end
 
-    def generate_single_batch(data_type, count, timestamp)
-      @data_type = data_type
-      @count = count
-      @custom_timestamp = timestamp
+    def generate_single_batch(data_type, count, custom_timestamp)
+      response = request_response(data_type, count, custom_timestamp)
+      prefix = shifted_timestamp(response, custom_timestamp) | shifted_logical_shard_id(response) | shifted_data_type(data_type)
 
-      result = response.sequence.map do |sequence|
-        (
-          shifted_timestamp |
-          shifted_logical_shard_id |
-          shifted_data_type |
-          (sequence << config.sequence_shift)
-        )
-      end
-      # After generating a batch of IDs, we reset the response object so that it generates new IDs later with a new request.
-      @response = nil
-      result
+      response.sequence.map { |sequence| prefix | (sequence << config.sequence_shift) }
     end
 
     def generate_ids_for_multiple_timestamps(data_type, timestamps)
@@ -94,21 +85,8 @@ class VIN
         # The Lua script can't always return as many IDs as you want. So we loop
         # until we have the exact amount.
         while ids.length < needed_count
-          @data_type = data_type
-          @count = needed_count - ids.length
-          @custom_timestamp = ts
-
-          batch_ids = response.sequence.map do |sequence|
-            (
-              shifted_timestamp |
-              shifted_logical_shard_id |
-              shifted_data_type |
-              (sequence << config.sequence_shift)
-            )
-          end
-
+          batch_ids = generate_single_batch(data_type, needed_count - ids.length, ts)
           ids += batch_ids
-          @response = nil
 
           # Safety check to prevent infinite loops
           break unless batch_ids.any?
@@ -123,7 +101,11 @@ class VIN
       results
     end
 
-    def shifted_timestamp
+    def request_response(data_type, count, custom_timestamp)
+      Request.new(config, data_type, count, custom_timestamp: custom_timestamp, redis: @redis || VIN.redis).response
+    end
+
+    def shifted_timestamp(response, custom_timestamp)
       timestamp = if custom_timestamp
         # Custom timestamp is in Unix milliseconds (absolute time)
         # Convert it to be relative to custom epoch
@@ -140,17 +122,12 @@ class VIN
       raise(ArgumentError, "timestamp cannot be before the custom epoch (#{config.custom_epoch}ms since Unix epoch)") if timestamp < config.custom_epoch
     end
 
-    def shifted_data_type
+    def shifted_data_type(data_type)
       data_type << config.data_type_shift
     end
 
-    def shifted_logical_shard_id
+    def shifted_logical_shard_id(response)
       response.logical_shard_id << config.logical_shard_id_shift
     end
-
-    def response
-      @response ||= Request.new(config, data_type, count, custom_timestamp: custom_timestamp).response
-    end
   end
-  # rubocop:enable Metrics/ClassLength
 end

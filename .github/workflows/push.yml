@@ -15,6 +15,9 @@ jobs:
         ruby-version: ${{ matrix.ruby }}
         bundler-cache: true # runs 'bundle install' and caches installed gems automatically
 
+    - name: Start Redis
+      run: .github/scripts/start-redis.sh
+
     - name: Run tests & linter
       run: bundle exec rake
 

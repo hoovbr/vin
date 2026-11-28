@@ -1,12 +1,10 @@
 class VIN
   class Request
-    include VIN::Mixins::Redis
-
     MAX_TRIES = 5
 
-    attr_reader :data_type, :count, :config, :custom_timestamp
+    attr_reader :data_type, :count, :config, :custom_timestamp, :redis
 
-    def initialize(config, data_type, count = 1, custom_timestamp: nil)
+    def initialize(config, data_type, count = 1, custom_timestamp: nil, redis: VIN.redis)
       raise(ArgumentError, "data_type must be a number") unless data_type.is_a?(Numeric)
       unless config.data_type_allowed_range.include?(data_type)
         raise(ArgumentError, "data_type is outside the allowed range of #{config.data_type_allowed_range}")
@@ -19,6 +17,13 @@ class VIN
       @count = count
       @config = config
       @custom_timestamp = custom_timestamp
+      @redis = redis
+    end
+
+    # Forces the Lua script to be loaded again on the next request, for example
+    # after a Redis restart or in tests that change the config it embeds.
+    def self.reset_lua_script_sha
+      @@lua_script_sha = nil
     end
 
     def response
@@ -43,9 +48,7 @@ class VIN
     rescue Redis::CommandError => e
       raise(e) unless @tries < MAX_TRIES
 
-      # Clear out the cache of the Lua script SHA to force a reload. This
-      # is necessary after a Redis restart
-      @@lua_script_sha = nil
+      self.class.reset_lua_script_sha
 
       # Exponentially sleep more and more on each try
       sleep((@tries * @tries).to_f / 900)
