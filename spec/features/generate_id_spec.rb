@@ -30,7 +30,7 @@ describe "VIN.generate_id" do
   end
 
   before do
-    allow(generator).to(receive(:response).and_return(first_stub_response, second_stub_response))
+    allow(generator).to(receive(:request_response).and_return(first_stub_response, second_stub_response))
     VIN::LuaScript.reset_cache
   end
 
@@ -95,7 +95,7 @@ describe "VIN.generate_id" do
     subject do
       10.times.map do |i|
         expected_response = VIN::Response.new(dummy_redis_response(logical_shard_id: (i % 2) + 1))
-        allow(generator).to(receive(:response).and_return(expected_response))
+        allow(generator).to(receive(:request_response).and_return(expected_response))
         VIN::Id.new(id: instance.generate_id(data_type), config: config)
       end
     end

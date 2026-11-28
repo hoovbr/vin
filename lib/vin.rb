@@ -4,8 +4,12 @@ require "vin/mixins/redis"
 class VIN
   extend VIN::Mixins::Redis
 
-  def initialize(config: nil)
+  # Instances are safe to share across threads. By default every instance in the
+  # process shares the single client returned by `VIN.redis`; pass `redis:` to
+  # use your own (redis-rb clients are thread-safe).
+  def initialize(config: nil, redis: nil)
     @config = config || VIN::Config.new
+    @redis = redis
   end
 
   def generate_id(data_type)
@@ -32,7 +36,7 @@ class VIN
   private
 
   def generator
-    @generator ||= Generator.new(config: @config)
+    @generator ||= Generator.new(config: @config, redis: @redis || VIN.redis)
   end
 end
 

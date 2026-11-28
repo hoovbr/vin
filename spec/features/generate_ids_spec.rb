@@ -16,7 +16,7 @@ describe "VIN.generate_ids" do
   end
 
   before do
-    allow(generator).to(receive(:response).and_return(stub_response))
+    allow(generator).to(receive(:request_response).and_return(stub_response))
     VIN::LuaScript.reset_cache
   end
 

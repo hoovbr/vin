@@ -1,12 +1,10 @@
 class VIN
   class Request
-    include VIN::Mixins::Redis
-
     MAX_TRIES = 5
 
-    attr_reader :data_type, :count, :config, :custom_timestamp
+    attr_reader :data_type, :count, :config, :custom_timestamp, :redis
 
-    def initialize(config, data_type, count = 1, custom_timestamp: nil)
+    def initialize(config, data_type, count = 1, custom_timestamp: nil, redis: VIN.redis)
       raise(ArgumentError, "data_type must be a number") unless data_type.is_a?(Numeric)
       unless config.data_type_allowed_range.include?(data_type)
         raise(ArgumentError, "data_type is outside the allowed range of #{config.data_type_allowed_range}")
@@ -19,6 +17,7 @@ class VIN
       @count = count
       @config = config
       @custom_timestamp = custom_timestamp
+      @redis = redis
     end
 
     def response

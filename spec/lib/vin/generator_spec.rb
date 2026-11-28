@@ -132,9 +132,9 @@ describe VIN::Generator do
         response2 = VIN::Response.new(dummy_redis_response(count: 1, sequence_start: 200, logical_shard_id: 2, now: Time.at(two_days_after_epoch / 1000.0)))
         response3 = VIN::Response.new(dummy_redis_response(count: 1, sequence_start: 300, logical_shard_id: 3, now: Time.at(three_days_after_epoch / 1000.0)))
 
-        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: one_day_after_epoch).and_return(request_double1)
-        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: two_days_after_epoch).and_return(request_double2)
-        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: three_days_after_epoch).and_return(request_double3)
+        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: one_day_after_epoch, redis: VIN.redis).and_return(request_double1)
+        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: two_days_after_epoch, redis: VIN.redis).and_return(request_double2)
+        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: three_days_after_epoch, redis: VIN.redis).and_return(request_double3)
 
         allow(request_double1).to receive(:response).and_return(response1)
         allow(request_double2).to receive(:response).and_return(response2)
@@ -162,7 +162,7 @@ describe VIN::Generator do
                                               now: Time.at(ts / 1000.0),
                                             ))
 
-          allow(VIN::Request).to receive(:new).with(config, data_type, timestamps_shuffled.count(ts), custom_timestamp: ts).and_return(request_double)
+          allow(VIN::Request).to receive(:new).with(config, data_type, timestamps_shuffled.count(ts), custom_timestamp: ts, redis: VIN.redis).and_return(request_double)
           allow(request_double).to receive(:response).and_return(responses[ts])
         end
 
@@ -197,9 +197,9 @@ describe VIN::Generator do
         # Response for three_days_after_epoch should have count=1 (one occurrence)
         response3 = VIN::Response.new(dummy_redis_response(count: 1, sequence_start: 300, logical_shard_id: 3, now: Time.at(three_days_after_epoch / 1000.0)))
 
-        allow(VIN::Request).to receive(:new).with(config, data_type, 2, custom_timestamp: one_day_after_epoch).and_return(request_double1)
-        allow(VIN::Request).to receive(:new).with(config, data_type, 2, custom_timestamp: two_days_after_epoch).and_return(request_double2)
-        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: three_days_after_epoch).and_return(request_double3)
+        allow(VIN::Request).to receive(:new).with(config, data_type, 2, custom_timestamp: one_day_after_epoch, redis: VIN.redis).and_return(request_double1)
+        allow(VIN::Request).to receive(:new).with(config, data_type, 2, custom_timestamp: two_days_after_epoch, redis: VIN.redis).and_return(request_double2)
+        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: three_days_after_epoch, redis: VIN.redis).and_return(request_double3)
 
         allow(request_double1).to receive(:response).and_return(response1)
         allow(request_double2).to receive(:response).and_return(response2)
@@ -276,7 +276,7 @@ describe VIN::Generator do
         request_double = instance_double(VIN::Request)
         response = VIN::Response.new(dummy_redis_response(count: 1, sequence_start: 100, logical_shard_id: 1, now: Time.at(one_day_after_epoch / 1000.0)))
 
-        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: one_day_after_epoch).and_return(request_double)
+        allow(VIN::Request).to receive(:new).with(config, data_type, 1, custom_timestamp: one_day_after_epoch, redis: VIN.redis).and_return(request_double)
         allow(request_double).to receive(:response).and_return(response)
 
         result = generator.generate_ids_from_timestamps(data_type, timestamps: timestamps)

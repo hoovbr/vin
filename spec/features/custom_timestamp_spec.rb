@@ -16,18 +16,10 @@ describe "VIN custom timestamp feature" do
     sequence_counter = 0
     shard_counter = 0
 
-    # Mock the generator's response method to return dummy responses
-    allow(generator).to receive(:response) do
-      # Get count from the generator (for batch generation)
-      count = generator.instance_variable_get(:@count) || 1
-
+    # Mock the generator's Redis round trip to return dummy responses
+    allow(generator).to receive(:request_response) do |_data_type, count, timestamp_ms|
       # Use custom timestamp if provided, otherwise use current time
-      if generator.instance_variable_get(:@custom_timestamp)
-        timestamp_ms = generator.instance_variable_get(:@custom_timestamp)
-        time = Time.at(timestamp_ms / 1000.0)
-      else
-        time = Time.now
-      end
+      time = timestamp_ms ? Time.at(timestamp_ms / 1000.0) : Time.now
 
       # Use the dummy_redis_response helper to generate consistent responses
       redis_response = dummy_redis_response(
